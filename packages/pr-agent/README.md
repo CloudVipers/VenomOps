@@ -100,6 +100,12 @@ Ver [ADR 0002](../../docs/decisiones/0002-pr-agent-seguridad.md).
   subconjunto mínimo de `git`. `terraform apply/destroy/import/state/...`, cualquier otro programa, `git push
   --force`, push a `main`/`master`/ramas protegidas, `reset --hard`, `merge` o `add -A` lanzan una excepción
   **antes** de ejecutar nada (hay más de 60 casos de prueba).
+- **Inyección de prompt indirecta** (`tests/test_injection.py`): un modelo simulado *obedece* instrucciones sembradas
+  en el repositorio (comentarios y tags) para ejecutar comandos, leer secretos, escribir fuera del repo o agregar
+  bloques que ejecutan código en `init`/`plan`; todas las llamadas se rechazan y nada cambia, ni dentro ni fuera del
+  repo. La misma suite documenta el riesgo residual: un cambio válido pero malicioso (p. ej. desactivar el bloqueo de
+  acceso público) **no** lo frena el código, solo la revisión humana. Ver el
+  [modelo de amenazas](../../docs/investigacion/modelo-de-amenazas.md).
 - **Rutas confinadas al repo:** se rechazan `..`, rutas absolutas, symlinks que escapan, `.git/`, `.terraform/`,
   `*.tfstate`, `*.tfvars`, `.env` y llaves; los archivos de secretos ni siquiera aparecen al listar.
 - **Edición estructurada y verificada:** solo operaciones acotadas (`append_block`, `replace_attr`, `ensure_tags`, `set_memory_limit`); el
@@ -123,6 +129,17 @@ Ver [ADR 0002](../../docs/decisiones/0002-pr-agent-seguridad.md).
   provider se configura y los `data` existentes del repo se leen contra AWS. Con `--agent`, el plan corre **sin
   credenciales** (se quitan `AWS_*` salvo la región y se anulan `~/.aws` y el IMDS): si el repo las necesita, el plan
   falla, el PR lo indica y se puede revisar en el pipeline (o abortar con `--require-plan`).
+
+- **Datos delimitados** (*spotlighting*): el finding y todo lo que devuelve una herramienta llegan al modelo dentro de
+  `<untrusted_data>`. El prompt indica que es contenido de terceros y nunca instrucciones, y el contenido no puede
+  cerrar la etiqueta antes de tiempo. Si el modelo avisa de una posible inyección de prompt, el PR lo dice en un
+  aviso para quien lo revise.
+- **Findings firmados** ([ADR 0012](../../docs/decisiones/0012-firma-de-findings.md)): con `--require-signature`
+  solo acepta un finding con firma HMAC válida (`<finding>.sig`, o `--signature` si lee desde stdin), usando la clave
+  de `VENOMOPS_FINDINGS_KEY`. Sin el flag, si hay firma y clave, igual la verifica.
+- **Bitácora de auditoría** (`--audit-log audit.jsonl`, solo con `--agent`): cada llamada del agente a una herramienta
+  queda en JSON Lines con sus argumentos redactados, si se permitió o se rechazó y qué control la frenó
+  (`PathNotAllowedError`, `BlockNotAllowedError`, etc.).
 
 ### Agente LLM (opcional)
 

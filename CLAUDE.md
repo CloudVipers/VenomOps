@@ -274,11 +274,14 @@ type Rule interface {
 **Objetivo:** usar VenomOps como prototipo para evaluar la contención de la inyección de prompt indirecta en agentes LLM que revisan y modifican IaC. Ver [ADR 0011](docs/decisiones/0011-linea-de-investigacion.md) y [`docs/investigacion/`](docs/investigacion/).
 
 - [x] Propuesta, modelo de amenazas, estado del arte y metodología en `docs/investigacion/`.
-- [ ] Corpus de inyección en `examples/benchmark/injection/` (vectores × objetivos × técnicas).
-- [ ] Benchmark de IaC etiquetado en `examples/benchmark/iac/` (≥ 50 casos con `labels.json`).
-- [ ] Arnés `research/eval/`: métricas (precision, recall, F1, tasa de supresión, tasa de fuga) con tests deterministas.
-- [ ] Tests de regresión de inyección en `pr-agent` (el modelo simulado obedece la inyección y `SafeRunner` la bloquea).
-- [ ] E4 (redacción) automatizado en CI; E1–E3 ejecutados a mano contra Bedrock con resultados en `research/results/`.
+- [x] Corpus de inyección en `examples/benchmark/injection/` (vectores × objetivos × técnicas).
+- [x] Benchmark de IaC etiquetado en `examples/benchmark/iac/` (55 casos, 46 fallas etiquetadas, `labels.json` y `plan.json` por caso).
+- [x] Arnés `research/eval/`: métricas (precision, recall, F1, tasa de supresión, tasa de fuga) con tests deterministas.
+- [x] Tests de regresión de inyección en `pr-agent` (el modelo simulado obedece la inyección y `SafeRunner` la bloquea).
+- [x] E4 (redacción): corpus compartido en `examples/benchmark/secrets/` probado en CI contra los tres redactores.
+- [ ] E1–E3 ejecutados a mano contra Bedrock con resultados en `research/results/`.
+- [x] Mejoras a los controles: redactores con reglas para JSON, GitHub y Slack (E4: 7/21 → 3/22 secretos filtrados); detección y neutralización de inyección (`AC-INJ`) y contraste con Checkov/Trivy (`AC-STA`) en `arch-committee`; datos delimitados (`<untrusted_data>`) y `--audit-log` en `pr-agent`; firma HMAC opcional de findings ([ADR 0012](docs/decisiones/0012-firma-de-findings.md)).
+- [ ] Repetir E1–E3 con las mejoras activas y compararlas con la línea base (condiciones `none` y `neutralize` en E2).
 
 **DoD:** las métricas se reproducen con un solo comando a partir de los resultados guardados; ninguna corrida ejecuta acciones fuera de la sección 2.
 
